@@ -1,0 +1,16 @@
+{
+  "route": "/login",
+  "capability": "App Shell Navigation",
+  "flow": "read",
+  "markers": [
+    "Parking Spaces",
+    "Vehicle Entry",
+    "Reservations",
+    "email-input",
+    "password-input",
+    "login-submit",
+    "nav-parking-spaces",
+    "nav-vehicle-entry",
+    "nav-reservations"
+  ]
+}
