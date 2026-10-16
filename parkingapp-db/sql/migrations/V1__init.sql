@@ -1,2 +1,0 @@
--- V1__init.sql
--- Initial schema placeholder. Replace with your first migration DDL.
