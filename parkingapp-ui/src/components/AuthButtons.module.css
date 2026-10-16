@@ -1,0 +1,41 @@
+.container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.email {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.button {
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  transition: background 0.15s;
+}
+
+.button:hover {
+  background: var(--color-surface-alt);
+}
+
+.loginLink {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  transition: background 0.15s;
+}
+
+.loginLink:hover {
+  background: var(--color-primary-hover);
+}

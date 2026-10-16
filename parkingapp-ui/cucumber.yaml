@@ -1,7 +1,7 @@
 default:
-  loader:
-    - ts-node/esm
-  import:
+  requireModule:
+    - ts-node/register
+  require:
     - "tests/gherkin/**/*.steps.ts"
   format:
     - progress
@@ -10,8 +10,7 @@ default:
 # - Step matchers containing "://" (e.g. a URL) break the Cucumber Expression parser at the
 #   colon. Use a regex literal instead: When(/a GET request is made to http:\/\/host:port/, ...)
 #   — not When('a GET request is made to http://host:port', ...).
-# - Under this NodeNext tsconfig, `import assert from 'node:assert/strict'` fails to compile
-#   (TS1259). Use `import { strict as assert } from 'node:assert'` instead.
-# - If a step spawns a child process (e.g. a dev server for the scenario to hit), kill it in an
-#   `AfterAll` hook — cucumber-js does not do this for you, and a leaked process holds the port
-#   open for every later run in the same container.
+# - Uses ts-node/register (CJS mode) to avoid ERR_REQUIRE_CYCLE_MODULE on Node.js 22 with
+#   ESM+@cucumber/cucumber circular imports.
+# - Use `import { strict as assert } from 'node:assert'` (not assert/strict).
+# - If a step spawns a child process, kill it in an AfterAll hook.
