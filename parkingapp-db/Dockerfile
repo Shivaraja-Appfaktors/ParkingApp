@@ -1,3 +1,4 @@
-FROM flyway/flyway:10
-COPY sql/migrations /flyway/sql
-COPY sql/callbacks /flyway/callbacks
+FROM flyway/flyway:10.21.0
+
+COPY sql/ /flyway/sql/
+COPY conf/flyway.conf /flyway/conf/flyway.conf
