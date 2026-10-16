@@ -1,0 +1,69 @@
+services:
+  parkingapp-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-parkingapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-parkingapp}
+    ports:
+      - "5432:5432"
+    volumes:
+      - parkingapp-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-parkingapp} -d ${POSTGRES_DB:-parkingapp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  parkingapp-db:
+    build:
+      context: ./parkingapp-db
+      dockerfile: Dockerfile
+    image: Shivaraja-Appfaktors/parkingapp/parkingapp-db
+    environment:
+      FLYWAY_URL: jdbc:postgresql://parkingapp-postgres:5432/${POSTGRES_DB:-parkingapp}
+      FLYWAY_USER: ${POSTGRES_USER:-parkingapp}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    depends_on:
+      parkingapp-postgres:
+        condition: service_healthy
+
+  parkingapp-backend-runtime:
+    build:
+      context: ./parkingapp-backend
+      dockerfile: Dockerfile
+    image: Shivaraja-Appfaktors/parkingapp/parkingapp-backend
+    ports:
+      - "7263:7263"
+    environment:
+      NODE_ENV: production
+      PORT: 7263
+      DATABASE_URL: ${DATABASE_URL:-postgresql://parkingapp:changeme@parkingapp-postgres:5432/parkingapp}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:6417}
+      JWT_ISSUER: ${JWT_ISSUER:-parkingapp}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-parkingapp-users}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-do-not-use-in-prod}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-3600}
+    depends_on:
+      parkingapp-postgres:
+        condition: service_healthy
+      parkingapp-db:
+        condition: service_completed_successfully
+
+  parkingapp-ui-runtime:
+    build:
+      context: ./parkingapp-ui
+      dockerfile: Dockerfile
+    image: Shivaraja-Appfaktors/parkingapp/parkingapp-ui
+    ports:
+      - "6417:6417"
+    environment:
+      NODE_ENV: production
+      PORT: 6417
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:7263}
+      API_PROXY_TARGET: http://parkingapp-backend-runtime:7263
+    depends_on:
+      - parkingapp-backend-runtime
+
+volumes:
+  parkingapp-postgres-data:
