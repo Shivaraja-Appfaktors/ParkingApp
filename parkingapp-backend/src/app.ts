@@ -27,11 +27,13 @@ export function createApp(): express.Application {
   app.use('/api/parking-lots', parkingLotsRouter);
   app.use('/api/parking-spaces', parkingSpacesRouter);
 
+  // vehicle-entry-tracking routes are auth=none per TDD spec
+  app.use('/api/vehicle-entries', vehicleEntriesRouter);
+
   // Auth middleware — deny-by-default for all routes below
   app.use(authMiddleware);
 
   // Route modules per contained module
-  app.use('/api/vehicle-entries', vehicleEntriesRouter);
   app.use('/api/reservations', reservationsRouter);
 
   return app;
