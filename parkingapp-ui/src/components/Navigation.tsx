@@ -10,6 +10,26 @@ export default function Navigation() {
           ParkingApp
         </Link>
         <ul className={styles.links} role="list">
+          <li className={styles.section}>
+            <span className={styles.sectionLabel}>Space Management</span>
+            <ul className={styles.sectionLinks} role="list">
+              <li>
+                <Link href="/parking-lots" className={styles.link} data-testid="nav-parking-lots">
+                  Parking Lots
+                </Link>
+              </li>
+              <li>
+                <Link href="/new-space" className={styles.link} data-testid="nav-new-space">
+                  New Space
+                </Link>
+              </li>
+              <li>
+                <Link href="/space-inventory" className={styles.link} data-testid="nav-space-inventory">
+                  Space Inventory
+                </Link>
+              </li>
+            </ul>
+          </li>
           <li>
             <Link href="/parking-spaces" className={styles.link} data-testid="nav-parking-spaces">
               Parking Spaces

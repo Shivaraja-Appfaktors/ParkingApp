@@ -1,0 +1,13 @@
+{
+  "route": "/parking-lots",
+  "capability": "Space Management",
+  "flow": "create",
+  "markers": [
+    "parking-lots-page",
+    "create-lot-form",
+    "lot-name-input",
+    "create-lot-submit",
+    "lots-list",
+    "lot-item"
+  ]
+}

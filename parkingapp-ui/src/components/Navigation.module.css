@@ -44,3 +44,25 @@
   background: var(--color-surface-alt);
   color: var(--color-primary);
 }
+
+.section {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.sectionLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0 var(--spacing-xs);
+  white-space: nowrap;
+}
+
+.sectionLinks {
+  display: flex;
+  list-style: none;
+  gap: 0;
+}
