@@ -53,6 +53,11 @@ export default function Navigation() {
                   Vehicle Entry
                 </Link>
               </li>
+              <li>
+                <Link href="/vehicle-entries" className={styles.link} data-testid="nav-vehicle-entries">
+                  Vehicle Entries
+                </Link>
+              </li>
             </ul>
           </li>
           <li className={styles.section}>

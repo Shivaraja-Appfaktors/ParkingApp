@@ -1,0 +1,1 @@
+{"route": "/vehicle-entries", "capability": "vehicle-entry-tracking", "flow": "read", "markers": ["vehicle-entries-page", "search-form", "status-filter", "plate-filter", "apply-filters", "entries-table", "entries-empty"]}
