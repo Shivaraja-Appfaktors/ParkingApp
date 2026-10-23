@@ -5,6 +5,10 @@ import { ConflictError, NotFoundError } from '../errors';
 import {
   checkInSchema,
   checkOutParamsSchema,
+  listQuerySchema,
+  searchQuerySchema,
+  getEntryByIdSchema,
+  decodeCursor,
   createVehicleEntryTrackingService,
 } from '../services/vehicle-entry-tracking.service';
 import { mockVehicleEntries, mockOutboxEvents, resetVehicleEntryRepository } from '../repositories/vehicle-entry.repository';
@@ -54,31 +58,87 @@ vehicleEntriesRouter.post('/:id/check-out', async (req: Request, res: Response):
   }
 });
 
-// GET / — list (stub; to be implemented in a later task)
-vehicleEntriesRouter.get('/', (_req, res) => {
-  res.json({ data: [] });
-});
-
-// GET /:id — single entry lookup (stub)
-vehicleEntriesRouter.get('/:id', (_req, res) => {
-  res.status(501).json({ error: 'Not implemented' });
-});
-
-// Test hooks — only active when MOCK_INFRA=1
+// Test hooks — declared BEFORE /:id so they are not shadowed by the wildcard route
 if (process.env.MOCK_INFRA === '1') {
-  // Inspect outbox events written during tests
   vehicleEntriesRouter.get('/test-mock-outbox', (_req, res) => {
     res.json([...mockOutboxEvents.values()]);
   });
 
-  // Inspect vehicle entries
   vehicleEntriesRouter.get('/test-mock-entries', (_req, res) => {
     res.json([...mockVehicleEntries.values()]);
   });
 
-  // Reset state between test scenarios
   vehicleEntriesRouter.post('/test-mock-reset', (_req, res) => {
     resetVehicleEntryRepository();
     res.json({ ok: true });
   });
 }
+
+// GET /search — Search Vehicle Entries (declared BEFORE /:id to avoid shadowing)
+vehicleEntriesRouter.get('/search', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const parsed = searchQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid search criteria', details: parsed.error.issues });
+      return;
+    }
+    const { licensePlate, dateFrom, dateTo, pageSize, cursor: cursorParam } = parsed.data;
+    const cursor = cursorParam ? decodeCursor(cursorParam) : undefined;
+    if (cursorParam && !cursor) {
+      res.status(400).json({ error: 'Invalid cursor' });
+      return;
+    }
+    logger.info({ licensePlate, dateFrom, dateTo, pageSize }, 'SearchVehicleEntries');
+    const service = createVehicleEntryTrackingService();
+    const result = await service.searchEntries({
+      licensePlate,
+      dateFrom,
+      dateTo,
+      pageSize,
+      cursor: cursor ?? undefined,
+    });
+    res.json(result);
+  } catch (err) {
+    handleError(err, res, 'vehicle-entries search');
+  }
+});
+
+// GET / — List Vehicle Entries
+vehicleEntriesRouter.get('/', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const parsed = listQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Validation error', details: parsed.error.issues });
+      return;
+    }
+    const { status, pageSize, cursor: cursorParam } = parsed.data;
+    const cursor = cursorParam ? decodeCursor(cursorParam) : undefined;
+    if (cursorParam && !cursor) {
+      res.status(400).json({ error: 'Invalid cursor' });
+      return;
+    }
+    logger.info({ status, pageSize }, 'ListVehicleEntries');
+    const service = createVehicleEntryTrackingService();
+    const result = await service.listEntries({ status, pageSize, cursor: cursor ?? undefined });
+    res.json(result);
+  } catch (err) {
+    handleError(err, res, 'vehicle-entries list');
+  }
+});
+
+// GET /:id — Get Vehicle Entry by Id
+vehicleEntriesRouter.get('/:id', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = getEntryByIdSchema.parse(req.params);
+    logger.info({ entryId: id }, 'GetVehicleEntryById');
+    const service = createVehicleEntryTrackingService();
+    const entry = await service.getEntryById(id);
+    if (!entry) {
+      res.status(404).json({ error: 'Vehicle entry not found' });
+      return;
+    }
+    res.json(entry);
+  } catch (err) {
+    handleError(err, res, 'vehicle-entries get-by-id');
+  }
+});
