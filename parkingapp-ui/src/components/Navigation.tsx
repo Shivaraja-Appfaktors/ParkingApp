@@ -55,10 +55,20 @@ export default function Navigation() {
               </li>
             </ul>
           </li>
-          <li>
-            <Link href="/reservations" className={styles.link} data-testid="nav-reservations">
-              Reservations
-            </Link>
+          <li className={styles.section}>
+            <span className={styles.sectionLabel}>Parking Reservations</span>
+            <ul className={styles.sectionLinks} role="list">
+              <li>
+                <Link href="/reservations" className={styles.link} data-testid="nav-reservations">
+                  Reservations
+                </Link>
+              </li>
+              <li>
+                <Link href="/book-reservation" className={styles.link} data-testid="nav-book-reservation">
+                  Book Reservation
+                </Link>
+              </li>
+            </ul>
           </li>
         </ul>
         <AuthButtons />
