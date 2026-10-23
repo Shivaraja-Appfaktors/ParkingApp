@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ParkingLot } from '../domain/parking-lot';
-import { ParkingSpace, SPACE_TYPE } from '../domain/parking-space';
+import { ParkingSpace, SPACE_STATUS, SPACE_TYPE, SpaceStatus } from '../domain/parking-space';
 import { ConflictError, NotFoundError } from '../errors';
 import {
   IParkingLotRepository,
@@ -8,6 +8,7 @@ import {
 } from '../repositories/parking-lot.repository';
 import {
   IParkingSpaceRepository,
+  ListParkingSpacesFilters,
   getParkingSpaceRepository,
 } from '../repositories/parking-space.repository';
 
@@ -31,6 +32,30 @@ export const updateParkingSpaceSchema = z.object({
 export const idParamSchema = z.object({
   id: z.string().uuid(),
 });
+
+export const spaceStatusFilterValid = z.enum(SPACE_STATUS).optional();
+export const spaceTypeFilterValid = z.enum(SPACE_TYPE).optional();
+
+export const listParkingSpacesQuerySchema = z.object({
+  status: spaceStatusFilterValid,
+  spaceType: spaceTypeFilterValid,
+  parkingLotId: z.string().uuid().optional(),
+  active: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+});
+
+export const spaceStatusValid = z.object({
+  status: z.enum(SPACE_STATUS),
+});
+
+// Allowed status transitions — inactive spaces are blocked at the service layer
+const ALLOWED_TRANSITIONS: Record<SpaceStatus, SpaceStatus[]> = {
+  Free: ['Occupied', 'Reserved'],
+  Occupied: ['Free'],
+  Reserved: ['Free'],
+};
 
 export class ParkingSpaceManagementService {
   constructor(
@@ -102,6 +127,21 @@ export class ParkingSpaceManagementService {
     const space = await this.spaceRepo.findById(id);
     if (!space) throw new NotFoundError('Parking space not found');
     return space;
+  }
+
+  async listParkingSpaces(filters: ListParkingSpacesFilters): Promise<ParkingSpace[]> {
+    return this.spaceRepo.findAll(filters);
+  }
+
+  async changeSpaceStatus(id: string, newStatus: SpaceStatus): Promise<ParkingSpace> {
+    const space = await this.spaceRepo.findById(id);
+    if (!space) throw new NotFoundError('Parking space not found');
+    if (!space.active) throw new ConflictError('Space is inactive or transition not allowed');
+    const allowed = ALLOWED_TRANSITIONS[space.status];
+    if (!allowed.includes(newStatus)) {
+      throw new ConflictError('Space is inactive or transition not allowed');
+    }
+    return this.spaceRepo.update({ ...space, status: newStatus });
   }
 }
 

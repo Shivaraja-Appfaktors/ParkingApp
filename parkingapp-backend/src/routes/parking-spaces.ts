@@ -6,6 +6,8 @@ import {
   createParkingSpaceSchema,
   updateParkingSpaceSchema,
   idParamSchema,
+  listParkingSpacesQuerySchema,
+  spaceStatusValid,
   createParkingSpaceManagementService,
 } from '../services/parking-space-management.service';
 import { mockSpaces } from '../repositories/parking-space.repository';
@@ -28,6 +30,18 @@ function handleError(err: unknown, res: Response): void {
   logger.error({ err }, 'Unexpected error in parking-spaces');
   res.status(500).json({ error: 'Internal server error' });
 }
+
+parkingSpacesRouter.get('/', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const filters = listParkingSpacesQuerySchema.parse(req.query);
+    logger.info({ filters }, 'ListParkingSpaces');
+    const service = createParkingSpaceManagementService();
+    const spaces = await service.listParkingSpaces(filters);
+    res.json({ data: spaces });
+  } catch (err) {
+    handleError(err, res);
+  }
+});
 
 parkingSpacesRouter.post('/', async (req: Request, res: Response): Promise<void> => {
   try {
@@ -60,6 +74,19 @@ parkingSpacesRouter.put('/:id', async (req: Request, res: Response): Promise<voi
     logger.info({ id }, 'UpdateParkingSpace');
     const service = createParkingSpaceManagementService();
     const space = await service.updateParkingSpace(id, input);
+    res.json(space);
+  } catch (err) {
+    handleError(err, res);
+  }
+});
+
+parkingSpacesRouter.put('/:id/status', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    const { status } = spaceStatusValid.parse(req.body);
+    logger.info({ id, status }, 'ChangeSpaceStatus');
+    const service = createParkingSpaceManagementService();
+    const space = await service.changeSpaceStatus(id, status);
     res.json(space);
   } catch (err) {
     handleError(err, res);
