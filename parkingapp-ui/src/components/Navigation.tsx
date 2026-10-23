@@ -28,6 +28,11 @@ export default function Navigation() {
                   Space Inventory
                 </Link>
               </li>
+              <li>
+                <Link href="/space-availability" className={styles.link} data-testid="nav-space-availability">
+                  Space Availability
+                </Link>
+              </li>
             </ul>
           </li>
           <li>
