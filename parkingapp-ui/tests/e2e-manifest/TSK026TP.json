@@ -1,0 +1,1 @@
+{"route": "/reservation-list", "capability": "Parking Reservations", "flow": "read", "markers": ["reservation-list-page", "nav-reservation-list", "status-filter"]}
