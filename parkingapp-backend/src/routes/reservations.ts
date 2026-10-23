@@ -4,9 +4,12 @@ import { logger } from '../middleware/logger';
 import { ConflictError, NotFoundError } from '../errors';
 import {
   bookReservationSchema,
+  idParamSchema,
+  modifyReservationSchema,
+  listReservationsQuerySchema,
   createReservationService,
 } from '../services/reservation.service';
-import { mockReservations, resetReservationRepository } from '../repositories/reservation.repository';
+import { mockReservations, mockOutboxEntries, resetReservationRepository } from '../repositories/reservation.repository';
 
 export const reservationsRouter = Router();
 
@@ -27,6 +30,22 @@ function handleError(err: unknown, res: Response, context: string): void {
   res.status(500).json({ error: 'Internal server error' });
 }
 
+// Test hooks — mounted BEFORE /:id so they are not swallowed by the id wildcard
+if (process.env.MOCK_INFRA === '1') {
+  reservationsRouter.get('/test-mock-reservations', (_req, res) => {
+    res.json([...mockReservations.values()]);
+  });
+
+  reservationsRouter.get('/test-mock-outbox', (_req, res) => {
+    res.json([...mockOutboxEntries.values()]);
+  });
+
+  reservationsRouter.post('/test-mock-reset', (_req, res) => {
+    resetReservationRepository();
+    res.json({ ok: true });
+  });
+}
+
 // POST / — BookReservation
 reservationsRouter.post('/', async (req: Request, res: Response): Promise<void> => {
   try {
@@ -43,44 +62,68 @@ reservationsRouter.post('/', async (req: Request, res: Response): Promise<void> 
   }
 });
 
-// GET / — list (stub; reservation management is a subsequent task)
-reservationsRouter.get('/', (_req, res) => {
-  res.json({ data: [] });
+// GET / — ListReservations
+reservationsRouter.get('/', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const filters = listReservationsQuerySchema.parse(req.query);
+    logger.info({ filters }, 'ListReservations');
+    const service = createReservationService();
+    const result = await service.listReservations(filters);
+    res.json(result);
+  } catch (err) {
+    handleError(err, res, 'reservations list');
+  }
 });
 
-// GET /:id — single lookup (stub)
-reservationsRouter.get('/:id', (_req, res) => {
-  res.status(501).json({ error: 'Not implemented' });
+// GET /:id — GetReservationById
+reservationsRouter.get('/:id', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    logger.info({ id }, 'GetReservationById');
+    const service = createReservationService();
+    const reservation = await service.getReservationById(id);
+    res.json(reservation);
+  } catch (err) {
+    handleError(err, res, 'reservations get by id');
+  }
 });
 
-// PUT /:id — update (stub)
-reservationsRouter.put('/:id', (_req, res) => {
-  res.status(501).json({ error: 'Not implemented' });
+// PUT /:id — ModifyReservation
+reservationsRouter.put('/:id', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    const input = modifyReservationSchema.parse(req.body);
+    logger.info({ id }, 'ModifyReservation');
+    const service = createReservationService();
+    const reservation = await service.modifyReservation(id, input);
+    res.json(reservation);
+  } catch (err) {
+    handleError(err, res, 'reservations modify');
+  }
 });
 
-// DELETE /:id — remove (stub)
-reservationsRouter.delete('/:id', (_req, res) => {
-  res.status(501).json({ error: 'Not implemented' });
+// POST /:id/cancel — CancelReservation
+reservationsRouter.post('/:id/cancel', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    logger.info({ id }, 'CancelReservation');
+    const service = createReservationService();
+    const reservation = await service.cancelReservation(id);
+    res.json(reservation);
+  } catch (err) {
+    handleError(err, res, 'reservations cancel');
+  }
 });
 
-// POST /:id/cancel — cancel reservation (stub)
-reservationsRouter.post('/:id/cancel', (_req, res) => {
-  res.status(501).json({ error: 'Not implemented' });
+// POST /:id/honor — HonorReservation
+reservationsRouter.post('/:id/honor', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    logger.info({ id }, 'HonorReservation');
+    const service = createReservationService();
+    const result = await service.honorReservation(id);
+    res.json(result);
+  } catch (err) {
+    handleError(err, res, 'reservations honor');
+  }
 });
-
-// POST /:id/honor — honor reservation on check-in (stub)
-reservationsRouter.post('/:id/honor', (_req, res) => {
-  res.status(501).json({ error: 'Not implemented' });
-});
-
-// Test hooks — only active when MOCK_INFRA=1
-if (process.env.MOCK_INFRA === '1') {
-  reservationsRouter.get('/test-mock-reservations', (_req, res) => {
-    res.json([...mockReservations.values()]);
-  });
-
-  reservationsRouter.post('/test-mock-reset', (_req, res) => {
-    resetReservationRepository();
-    res.json({ ok: true });
-  });
-}
