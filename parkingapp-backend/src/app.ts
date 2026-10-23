@@ -7,6 +7,7 @@ import { parkingLotsRouter } from './routes/parking-lots';
 import { parkingSpacesRouter } from './routes/parking-spaces';
 import { vehicleEntriesRouter } from './routes/vehicle-entries';
 import { reservationsRouter } from './routes/reservations';
+import { availableSpacesRouter } from './routes/available-spaces';
 
 export function createApp(): express.Application {
   const app = express();
@@ -30,11 +31,12 @@ export function createApp(): express.Application {
   // vehicle-entry-tracking routes are auth=none per TDD spec
   app.use('/api/vehicle-entries', vehicleEntriesRouter);
 
+  // parking-reservations routes are auth=none per TDD spec
+  app.use('/api/available-spaces', availableSpacesRouter);
+  app.use('/api/reservations', reservationsRouter);
+
   // Auth middleware — deny-by-default for all routes below
   app.use(authMiddleware);
-
-  // Route modules per contained module
-  app.use('/api/reservations', reservationsRouter);
 
   return app;
 }
