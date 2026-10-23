@@ -40,10 +40,20 @@ export default function Navigation() {
               Parking Spaces
             </Link>
           </li>
-          <li>
-            <Link href="/vehicle-entry" className={styles.link} data-testid="nav-vehicle-entry">
-              Vehicle Entry
-            </Link>
+          <li className={styles.section}>
+            <span className={styles.sectionLabel}>Vehicle Entry Tracking</span>
+            <ul className={styles.sectionLinks} role="list">
+              <li>
+                <Link href="/vehicle-check-in" className={styles.link} data-testid="nav-vehicle-check-in">
+                  Vehicle Check-In
+                </Link>
+              </li>
+              <li>
+                <Link href="/vehicle-entry" className={styles.link} data-testid="nav-vehicle-entry">
+                  Vehicle Entry
+                </Link>
+              </li>
+            </ul>
           </li>
           <li>
             <Link href="/reservations" className={styles.link} data-testid="nav-reservations">

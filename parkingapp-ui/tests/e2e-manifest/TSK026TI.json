@@ -1,0 +1,1 @@
+{"route": "/vehicle-check-in", "capability": "Vehicle Entry Tracking", "flow": "create", "markers": ["vehicle-check-in-page", "vehicle-check-in-form", "license-plate-input", "parking-space-id-input", "check-in-submit"]}
