@@ -59,7 +59,7 @@ export default function Navigation() {
             <span className={styles.sectionLabel}>Parking Reservations</span>
             <ul className={styles.sectionLinks} role="list">
               <li>
-                <Link href="/reservations" className={styles.link} data-testid="nav-reservations">
+                <Link href="/reservation-list" className={styles.link} data-testid="nav-reservation-list">
                   Reservations
                 </Link>
               </li>
