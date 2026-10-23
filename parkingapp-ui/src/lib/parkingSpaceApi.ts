@@ -39,6 +39,13 @@ export interface ParkingSpaceUpdateRequest {
   location: string;
 }
 
+export interface SpaceFilterParams {
+  status?: SpaceStatus;
+  spaceType?: SpaceType;
+  lotId?: string;
+  active?: boolean;
+}
+
 export function parseParkingApiError(err: unknown): { status: number; message: string } {
   if (err instanceof Error) {
     const match = err.message.match(/^API (\d+): ([\s\S]*)$/);
@@ -57,6 +64,15 @@ export const parkingLotApi = {
 
 export const parkingSpaceApi = {
   list: () => apiClient.get<ParkingSpace[]>('/parking-spaces'),
+  listWithFilters: (params: SpaceFilterParams = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.spaceType) qs.set('spaceType', params.spaceType);
+    if (params.lotId) qs.set('lotId', params.lotId);
+    if (params.active !== undefined) qs.set('active', String(params.active));
+    const query = qs.toString();
+    return apiClient.get<ParkingSpace[]>(`/parking-spaces${query ? `?${query}` : ''}`);
+  },
   get: (id: string) => apiClient.get<ParkingSpace>(`/parking-spaces/${id}`),
   create: (data: ParkingSpaceCreateRequest) =>
     apiClient.post<ParkingSpace>('/parking-spaces', data),
@@ -64,4 +80,6 @@ export const parkingSpaceApi = {
     apiClient.put<ParkingSpace>(`/parking-spaces/${id}`, data),
   activate: (id: string) => apiClient.post<void>(`/parking-spaces/${id}/activate`, {}),
   deactivate: (id: string) => apiClient.post<void>(`/parking-spaces/${id}/deactivate`, {}),
+  changeStatus: (id: string, status: SpaceStatus) =>
+    apiClient.put<ParkingSpace>(`/parking-spaces/${id}/status`, { status }),
 };

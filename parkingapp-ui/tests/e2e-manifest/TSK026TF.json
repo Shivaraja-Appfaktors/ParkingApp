@@ -1,0 +1,1 @@
+{"route": "/space-availability", "capability": "space-availability", "flow": "read", "markers": ["space-availability-page", "Space Availability", "space-filters", "filter-status", "filter-type", "filter-lot", "filter-active"]}
