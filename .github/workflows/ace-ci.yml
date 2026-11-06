@@ -1,0 +1,207 @@
+# Managed by AppFaktors ACE. Change this pipeline in ACE; edits made here show up in ACE as changes made outside ACE.
+name: ACE CI
+run-name: ${{ inputs.requested_by && format('ACE CI · started by {0} from ACE', inputs.requested_by) || ' ' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      requested_by:
+        description: ACE user who started the run
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ace-ci-${{ github.ref }}
+
+jobs:
+  trivy:
+    name: Trivy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy report
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: json
+          list-all-pkgs: true
+          output: ${{ runner.temp }}/trivy-raw.json
+          exit-code: '0'
+      - name: Trivy Vulnerability Scan
+        run: |
+          raw="$RUNNER_TEMP/trivy-raw.json"
+          report="$RUNNER_TEMP/ace-report-trivy.json"
+          [ -s "$raw" ] || { echo "::error::Trivy wrote no report."; exit 1; }
+          jq 'del(.Metadata.Author, .Metadata.Committer, .Metadata.CommitMsg)' "$raw" > "$report"
+          rm "$raw"
+          jq 'if .Results then .Results |= map(if .Vulnerabilities then .Vulnerabilities |= map(select((.FixedVersion // "") != "")) else . end) else . end' "$report" > "$RUNNER_TEMP/trivy-gate.json"
+          trivy convert --quiet --format table --severity CRITICAL,HIGH --exit-code 1 "$RUNNER_TEMP/trivy-gate.json"
+      - name: Upload ACE report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ace-report-trivy.json
+          path: ${{ runner.temp }}/ace-report-trivy.json
+          archive: false
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 1
+
+  grype:
+    name: Grype
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Grype
+        id: grype
+        uses: anchore/scan-action/download-grype@v7.4.2
+      - name: Grype vulnerability scan
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+        run: |
+          code=0
+          "$GRYPE" dir:. --fail-on high -o table -o json="$RUNNER_TEMP/ace-report-grype.json" || code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "::error::Grype found vulnerabilities of high severity or worse."
+            exit 1
+          fi
+          if [ "$code" -ne 0 ]; then
+            echo "::error::Grype could not finish the scan (exit code $code)."
+            exit "$code"
+          fi
+      - name: Upload ACE report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ace-report-grype.json
+          path: ${{ runner.temp }}/ace-report-grype.json
+          archive: false
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 1
+
+  gitleaks:
+    name: Gitleaks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Gitleaks
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Gitleaks Secret Scan
+        run: |
+          raw="$RUNNER_TEMP/gitleaks-raw.json"
+          report="$RUNNER_TEMP/ace-report-gitleaks.json"
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --report-format json --report-path "$raw" --exit-code 0 .
+          jq -e 'type == "array" and all(.[]; .Secret == "REDACTED")' "$raw" > /dev/null || { rm -f "$raw"; echo "::error::Gitleaks wrote a report ACE cannot use."; exit 1; }
+          jq 'map(del(.Author, .Email, .Message))' "$raw" > "$report"
+          rm "$raw"
+          count="$(jq length "$report")"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::Gitleaks found $count secret(s). Revoke and rotate each one: deleting the file leaves it in git history."
+            exit 1
+          fi
+      - name: Upload ACE report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ace-report-gitleaks.json
+          path: ${{ runner.temp }}/ace-report-gitleaks.json
+          archive: false
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 1
+
+  owasp-dependency-check:
+    name: OWASP Dependency-Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: OWASP Dependency-Check report
+        id: scan
+        run: |
+          mkdir -p "$RUNNER_TEMP/odc"
+          code=0
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/odc:/report" \
+            owasp/dependency-check-action:latest \
+            --project "$GITHUB_REPOSITORY" --scan /src --noupdate \
+            --format JSON --out /report \
+            --failOnCVSS 7 || code=$?
+          if [ -f "$RUNNER_TEMP/odc/dependency-check-report.json" ]; then
+            mv "$RUNNER_TEMP/odc/dependency-check-report.json" "$RUNNER_TEMP/ace-report-owasp.json"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Vulnerabilities at CVSS 7 or higher
+        if: ${{ steps.scan.outputs.code == '15' }}
+        run: exit 1
+      - name: Dependency-Check could not finish
+        if: ${{ steps.scan.outputs.code != '0' && steps.scan.outputs.code != '15' }}
+        run: exit 1
+      - name: Upload ACE report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ace-report-owasp.json
+          path: ${{ runner.temp }}/ace-report-owasp.json
+          archive: false
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 1
+
+  ace-review-gate:
+    name: ACE Review Gate
+    runs-on: ubuntu-latest
+    needs: [ trivy, grype, gitleaks, owasp-dependency-check ]
+    if: always()
+    steps:
+      - name: Collect ACE reports
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: ace-report-*
+          merge-multiple: true
+          path: ace-reports
+      - name: Write ACE report manifest
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          cd ace-reports 2>/dev/null || { echo "No ACE reports to collect."; exit 0; }
+          shopt -s nullglob
+          files=(ace-report-*)
+          [ "${#files[@]}" -gt 0 ] || exit 0
+          sha256sum -- "${files[@]}" | jq -Rn '[inputs | capture("^(?<sha256>[0-9a-f]{64})  (?<name>.+)$")]' > "$RUNNER_TEMP/ace-files.json"
+          jq -n --slurpfile files "$RUNNER_TEMP/ace-files.json" --argjson runId "$GITHUB_RUN_ID" --argjson runAttempt "$GITHUB_RUN_ATTEMPT" --arg headSha "$GITHUB_SHA" '{version: 1, runId: $runId, runAttempt: $runAttempt, headSha: $headSha, files: $files[0]}' > manifest.json
+      - name: Upload ACE reports
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ace-reports-attempt-${{ github.run_attempt }}
+          path: ace-reports
+          archive: true
+          if-no-files-found: ignore
+          retention-days: 2
+      - name: Block the build when a review check failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "An ACE review check failed or was cancelled; the build is blocked."
+          exit 1
+      - name: All review checks passed
+        run: echo "All selected ACE review checks passed."
+
