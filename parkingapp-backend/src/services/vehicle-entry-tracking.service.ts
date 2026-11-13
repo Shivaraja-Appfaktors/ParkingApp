@@ -19,17 +19,17 @@ const LICENSE_PLATE_REGEX = /^[A-Z0-9][A-Z0-9 \-]{0,18}[A-Z0-9]$|^[A-Z0-9]$/;
 
 export const checkInSchema = z.object({
   licensePlate: z
-    .string({ required_error: 'licensePlateRequired' })
+    .string('licensePlateRequired')
     .min(1, 'licensePlateRequired')
     .transform((v) => v.toUpperCase().trim())
     .refine((v) => LICENSE_PLATE_REGEX.test(v), 'licensePlateFormatValid'),
   parkingSpaceId: z
-    .string({ required_error: 'parkingSpaceIdRequired' })
+    .string('parkingSpaceIdRequired')
     .uuid('parkingSpaceIdRequired'),
 });
 
 export const checkOutParamsSchema = z.object({
-  id: z.string({ required_error: 'entryIdRequired' }).uuid('entryIdRequired'),
+  id: z.string('entryIdRequired').uuid('entryIdRequired'),
 });
 
 export const getEntryByIdSchema = z.object({
