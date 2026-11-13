@@ -14,10 +14,10 @@ const LICENSE_PLATE_REGEX = /^[A-Z0-9][A-Z0-9 \-]{0,18}[A-Z0-9]$|^[A-Z0-9]$/;
 export const findAvailableSpacesQuerySchema = z
   .object({
     startTime: z
-      .string({ required_error: 'timeWindowStartRequired' })
+      .string('timeWindowStartRequired')
       .datetime({ message: 'timeWindowStartBeforeEnd' }),
     endTime: z
-      .string({ required_error: 'timeWindowEndRequired' })
+      .string('timeWindowEndRequired')
       .datetime({ message: 'timeWindowStartBeforeEnd' }),
   })
   .refine((data) => new Date(data.startTime) > new Date(), {
@@ -32,19 +32,19 @@ export const findAvailableSpacesQuerySchema = z
 export const bookReservationSchema = z
   .object({
     parkingSpaceId: z
-      .string({ required_error: 'parkingSpaceIdRequired' })
+      .string('parkingSpaceIdRequired')
       .uuid('parkingSpaceIdRequired'),
     licensePlate: z
-      .string({ required_error: 'licensePlateRequired' })
+      .string('licensePlateRequired')
       .min(1, 'licensePlateRequired')
       .max(20)
       .transform((v) => v.toUpperCase().trim())
       .refine((v) => LICENSE_PLATE_REGEX.test(v), 'licensePlateFormatValid'),
     startTime: z
-      .string({ required_error: 'timeWindowStartRequired' })
+      .string('timeWindowStartRequired')
       .datetime({ message: 'timeWindowStartBeforeEnd' }),
     endTime: z
-      .string({ required_error: 'timeWindowEndRequired' })
+      .string('timeWindowEndRequired')
       .datetime({ message: 'timeWindowStartBeforeEnd' }),
   })
   .refine((data) => new Date(data.startTime) > new Date(), {
@@ -57,16 +57,16 @@ export const bookReservationSchema = z
   });
 
 export const idParamSchema = z.object({
-  id: z.string({ required_error: 'reservationIdRequired' }).uuid('reservationIdRequired'),
+  id: z.string('reservationIdRequired').uuid('reservationIdRequired'),
 });
 
 export const modifyReservationSchema = z
   .object({
     startTime: z
-      .string({ required_error: 'timeWindowStartRequired' })
+      .string('timeWindowStartRequired')
       .datetime({ message: 'timeWindowStartBeforeEnd' }),
     endTime: z
-      .string({ required_error: 'timeWindowEndRequired' })
+      .string('timeWindowEndRequired')
       .datetime({ message: 'timeWindowStartBeforeEnd' }),
   })
   .refine((data) => new Date(data.startTime) > new Date(), {
