@@ -165,6 +165,7 @@ settings:
 overrides:
   minimatch: 11.0.5
   glob: 14.0.4
+  tmp: 0.2.6
 
 importers:
 
@@ -1215,8 +1216,8 @@ packages:
   tiny-case@1.0.3:
     resolution: {integrity: sha512-Eet/eeMhkO6TX8mnUteS9zgPbUMQa4I6Kkp5ORiBD5476/m+PIRiumP5tmh5ioJpH7k51Kehawy2UDfsnxxY8Q==}
 
-  tmp@0.2.3:
-    resolution: {integrity: sha512-nZD7m9iCPC5g0pYmcaxogYKggSfLsdxl8of3Q/oIbqCqLLIO9IAF0GWjX1z9NZRHPiXv8Wex4yDCaZsgEw0Y8w==}
+  tmp@0.2.6:
+    resolution: {integrity: sha512-5sJPdPjfI5Kx+qbrDesxkglRBxW//g7hCsqspEjwkewGvBMGIKMOTKzLt1hFVJzyadba3lDUN20O9qhvbQUSTA==}
     engines: {node: '>=14.14'}
 
   to-regex-range@5.0.1:
@@ -1414,7 +1415,7 @@ snapshots:
       string-argv: 0.3.1
       strip-ansi: 6.0.1
       supports-color: 8.1.1
-      tmp: 0.2.3
+      tmp: 0.2.6
       type-fest: 4.41.0
       util-arity: 1.1.0
       xmlbuilder: 15.1.1
@@ -2385,7 +2386,7 @@ snapshots:
 
   tiny-case@1.0.3: {}
 
-  tmp@0.2.3: {}
+  tmp@0.2.6: {}
 
   to-regex-range@5.0.1:
     dependencies:
